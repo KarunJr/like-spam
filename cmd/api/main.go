@@ -1,0 +1,34 @@
+package main
+
+import (
+	"log"
+	"net/http"
+
+	"github.com/KarunJr/like-spam/internal/handler"
+	"github.com/KarunJr/like-spam/internal/postgres"
+	"github.com/KarunJr/like-spam/internal/repository"
+	"github.com/KarunJr/like-spam/internal/service"
+)
+
+func main() {
+	db, err := postgres.Connect()
+
+	if err != nil {
+		log.Fatal("Error connecting with database", err)
+	}
+
+	defer db.Close()
+	userRepo := repository.NewUserRepository(db)
+	userService := service.NewUserService(userRepo)
+	userHandler := handler.NewUserHandler(userService)
+
+	mux := http.NewServeMux();
+
+	mux.HandleFunc("POST /adduser", userHandler.AddUser)
+	log.Println("Server running on :8090")
+
+	
+	if err := http.ListenAndServe(":8090", mux); err != nil {
+		log.Fatal("Server Error: ", err)
+	}
+}
