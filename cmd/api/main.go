@@ -23,9 +23,18 @@ func main() {
 	userService := service.NewUserService(userRepo)
 	userHandler := handler.NewUserHandler(userService)
 
+	postRepo := repository.NewPostRepository(db)
+	postService := service.NewPostService(postRepo)
+	postHandler := handler.NewPostHandler(postService)
+
 	mux := http.NewServeMux();
 
 	mux.HandleFunc("POST /adduser", userHandler.AddUser)
+	mux.HandleFunc("POST /addpost", postHandler.AddPost)
+	mux.HandleFunc("POST /postlikes", postHandler.PostLikes)
+	mux.HandleFunc("GET /like/{post_id}", postHandler.GetLikeByPostId)
+
+
 	log.Println("Server running on :8090")
 
 	
