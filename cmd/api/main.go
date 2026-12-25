@@ -11,6 +11,7 @@ import (
 )
 
 func main() {
+	log.Println("Connecting to database...")
 	db, err := postgres.Connect()
 
 	if err != nil {
