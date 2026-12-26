@@ -12,7 +12,7 @@ import (
 )
 
 func main() {
-	client := internalredis.NewRedisClient("localhost:6379", "redis@doomsday")
+	client,_:= internalredis.NewRedisClient("localhost:6379", "redis@doomsday")
 	
 	defer client.Close()
 	ctx := context.Background()

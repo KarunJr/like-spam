@@ -1,15 +1,16 @@
 package redis
 
 import (
+	"context"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
 
-func NewRedisClient(addr, password string) *redis.Client{
+func NewRedisClient(addr, password string) (*redis.Client, error){
 	// redisAddress := os.Getenv("REDIS_ADDRESS")
 	// redisPassword := os.Getenv("REDIS_PASSWORD")
-	return redis.NewClient(&redis.Options{
+	client := redis.NewClient(&redis.Options{
 		Addr:     addr,
 		Password: password,
 		DB:       0,
@@ -25,4 +26,10 @@ func NewRedisClient(addr, password string) *redis.Client{
 		WriteTimeout: 500 * time.Millisecond,
 		PoolTimeout: 100 * time.Second, // Time a request can wait it exceeds the time than we got timeout error
 	})
+
+	if err := client.Ping(context.Background()).Err(); err != nil {
+		return nil, err
+	}
+
+	return client, nil
 }

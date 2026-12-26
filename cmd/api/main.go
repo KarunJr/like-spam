@@ -6,19 +6,30 @@ import (
 
 	"github.com/KarunJr/like-spam/internal/handler"
 	"github.com/KarunJr/like-spam/internal/postgres"
+	"github.com/KarunJr/like-spam/internal/redis"
 	"github.com/KarunJr/like-spam/internal/repository"
 	"github.com/KarunJr/like-spam/internal/service"
 )
 
 func main() {
-	log.Println("Connecting to database...")
+	log.Println("Connecting to postgres...")
+	log.Println("Connecting to redis...")
 	db, err := postgres.Connect()
-
-	if err != nil {
-		log.Fatal("Error connecting with database", err)
+	if err != nil{
+		log.Fatal("Error connecting with database: ", err)
 	}
 
+	rdb, err := redis.NewRedisClient("localhost:6379", "redis@doomsday")
+	if err != nil {
+		log.Fatal("Error connecting with redis: ", err)
+	}
+
+	log.Println("Connected to postgres...")
+	log.Println("Connected to redis...")
+
 	defer db.Close()
+	defer rdb.Close()
+	
 	userRepo := repository.NewUserRepository(db)
 	userService := service.NewUserService(userRepo)
 	userHandler := handler.NewUserHandler(userService)
