@@ -67,13 +67,26 @@ func (h *PostHandler) PostLikes (w http.ResponseWriter, r *http.Request) {
 
 func (h *PostHandler) GetLikeByPostId (w http.ResponseWriter, r *http.Request) {
 	postId := r.PathValue("post_id")
-	err := h.Service.GetLikeByPostId(r.Context(), postId)
+	usernameMap, err := h.Service.GetLikeByPostId(r.Context(), postId)
 
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]string{"message": "You like!"})
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(usernameMap)
+}
+
+func (h *PostHandler) GetTotalLikeInPostByPostId (w http.ResponseWriter, r *http.Request) {
+	postId := r.PathValue("post_id")
+	totalLikes, err := h.Service.GetTotalLikeInPostByPostId(r.Context(), postId)
+
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(totalLikes)
 }

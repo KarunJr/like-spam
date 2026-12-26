@@ -33,6 +33,7 @@ func main() {
 	mux.HandleFunc("POST /addpost", postHandler.AddPost)
 	mux.HandleFunc("POST /postlikes", postHandler.PostLikes)
 	mux.HandleFunc("GET /like/{post_id}", postHandler.GetLikeByPostId)
+	mux.HandleFunc("GET /totallike/{post_id}", postHandler.GetTotalLikeInPostByPostId)
 
 
 	log.Println("Server running on :8090")

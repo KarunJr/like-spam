@@ -32,13 +32,13 @@ func (r *PostRepository) PostLikes(ctx context.Context, postId string, userId st
 	return err
 }
 
-func (r *PostRepository) GetLikeByPostId(ctx context.Context, postId string) error{
+func (r *PostRepository) GetLikeByPostId(ctx context.Context, postId string) (map[string]string, error) {
 	query := "SELECT  u.id, u.username FROM post_likes pl JOIN users u ON pl.user_id=u.id WHERE pl.post_id=$1"
 
 	rows, err := r.DB.Query(ctx, query, postId);
 
 	if err != nil {
-		return  err
+		return  nil, err
 	}
 	defer rows.Close()
 
@@ -47,13 +47,37 @@ func (r *PostRepository) GetLikeByPostId(ctx context.Context, postId string) err
 		var id string
 		var username string
 		if err := rows.Scan(&id, &username); err != nil {
-			return err
+			return nil, err
 		}
 		usernameMap[id] = username
 	}
 
 	if err := rows.Err(); err != nil {
-		return err
+		return nil, err
 	}
-	return err
+	return usernameMap, err
+}
+
+func (r *PostRepository) GetTotalLikeInPostByPostId(ctx context.Context, postId string) (int64, error) {
+	query := "SELECT COUNT(user_id) FROM post_likes pl WHERE pl.post_id=$1 GROUP BY(pl.post_id)"
+
+	rows, err := r.DB.Query(ctx, query, postId)
+
+	if err != nil {
+		return 0, err
+	} 
+
+	defer rows.Close()
+
+	var totalLikes int64
+	for rows.Next() {
+		if err := rows.Scan(&totalLikes); err != nil {
+			return 0, err
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	return totalLikes, nil
 }

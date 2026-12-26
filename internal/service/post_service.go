@@ -33,10 +33,18 @@ func (p *PostService) PostLikes(ctx context.Context, postId string, userId strin
 	return p.Repo.PostLikes(ctx, postId, userId)
 }
 
-func (p *PostService) GetLikeByPostId(ctx context.Context, postId string) error {
+func (p *PostService) GetLikeByPostId(ctx context.Context, postId string) (map[string]string, error) {
 	if postId == ""{
-		return fmt.Errorf("Invalid payload!")
+		return nil, fmt.Errorf("Invalid payload!")
 	}
 
 	return p.Repo.GetLikeByPostId(ctx, postId)
+}
+
+func (p *PostService) GetTotalLikeInPostByPostId(ctx context.Context, postId string) (int64, error) {
+	if postId == ""{
+		return 0, fmt.Errorf("Invalid payload!")
+	}
+
+	return p.Repo.GetTotalLikeInPostByPostId(ctx, postId)
 }
