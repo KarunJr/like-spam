@@ -2,17 +2,21 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 )
 
 type PostRepository struct {
 	DB *pgxpool.Pool
+	RDB *redis.Client
 }
 
-func NewPostRepository(db *pgxpool.Pool) *PostRepository{
+func NewPostRepository(db *pgxpool.Pool, rdb *redis.Client) *PostRepository{
 	return &PostRepository{
 		DB: db,
+		RDB: rdb,
 	}
 }
 
@@ -25,10 +29,16 @@ func (r *PostRepository) AddPost(ctx context.Context, postedBy string, content s
 }
 
 func (r *PostRepository) PostLikes(ctx context.Context, postId string, userId string) error{
-	query := "INSERT INTO post_likes (post_id, user_id) VALUES ($1, $2)"
+	key := fmt.Sprintf("post:%s:likes", postId)
 
-	_, err := r.DB.Exec(ctx, query, postId, userId);
+	pipe := r.RDB.TxPipeline()
 
+	pipe.SAdd(ctx, key, userId)
+	pipe.SAdd(ctx, "posts:likes:dirty", postId)
+	fmt.Println("Redis hit")
+	letsee, err := pipe.Exec(ctx)
+	
+	fmt.Println("Redis hit", letsee)
 	return err
 }
 
