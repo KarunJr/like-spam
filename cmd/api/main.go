@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/KarunJr/like-spam/internal/handler"
@@ -17,6 +19,12 @@ import (
 )
 
 func main() {
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		syscall.SIGTERM, syscall.SIGINT,
+	)
+	defer stop()
+
 	log.Println("Connecting to postgres...")
 	log.Println("Connecting to redis...")
 	db, err := postgres.Connect()
@@ -51,11 +59,32 @@ func main() {
 	mux.HandleFunc("GET /like/{post_id}", postHandler.GetLikeByPostId)
 	mux.HandleFunc("GET /totallike/{post_id}", postHandler.GetTotalLikeInPostByPostId)
 
-	go startPostLikeWorker(context.Background(), db, rdb)
+	go startPostLikeWorker(ctx, db, rdb)
 
-	if err := http.ListenAndServe(":8090", mux); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("Server Error: %v", err)
+	server := &http.Server{
+		Addr:    ":8090",
+		Handler: mux,
 	}
+	go func() {
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("Server Error: %v", err)
+		}
+	}()
+	<-ctx.Done()
+	log.Println("Shutdown signal received, stopping server...")
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("HTTP shutdown error: %v", err)
+	}
+
+	db.Close()
+	rdb.Close()
+	log.Println("Closing connection with Database")
+	log.Println("Closing connection with Redis")
+	log.Println("Server shutdown gracefully! Thank you")
 }
 
 func startPostLikeWorker(ctx context.Context, db *pgxpool.Pool, rdb *redis.Client) {
