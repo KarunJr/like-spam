@@ -35,10 +35,7 @@ func (r *PostRepository) PostLikes(ctx context.Context, postId string, userId st
 
 	pipe.SAdd(ctx, key, userId)
 	pipe.SAdd(ctx, "posts:likes:dirty", postId)
-	fmt.Println("Redis hit")
-	letsee, err := pipe.Exec(ctx)
-	
-	fmt.Println("Redis hit", letsee)
+	_, err := pipe.Exec(ctx)
 	return err
 }
 

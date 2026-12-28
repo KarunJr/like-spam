@@ -141,3 +141,94 @@ func processDirtyPost(ctx context.Context, db *pgxpool.Pool, rdb *redis.Client) 
 	}
 
 }
+
+/*
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const (
+	postID      = "63ce9b24-7c0b-4f9e-a506-637a403ab731"
+	endpoint    = "http://localhost:8090/postlikes"
+	workerCount = 20 // Number of concurrent persistent TCP connections
+)
+
+func main() {
+	// Configure HTTP client to reuse TCP connections across workers
+	transport := &http.Transport{
+		MaxIdleConns:        workerCount,
+		MaxIdleConnsPerHost: workerCount,
+		IdleConnTimeout:     90 * time.Second,
+	}
+	client := &http.Client{
+		Transport: transport,
+		Timeout:   10 * time.Second,
+	}
+
+	jobs := make(chan string, 1000)
+	var wg sync.WaitGroup
+	var successCount, failCount atomic.Int64
+	start := time.Now()
+
+	// Start worker pool
+	for i := 0; i < workerCount; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for userID := range jobs {
+				payload := fmt.Sprintf(`{"postId":"%s","userId":"%s"}`, postID, userID)
+				req, err := http.NewRequest("POST", endpoint, bytes.NewBufferString(payload))
+				if err != nil {
+					failCount.Add(1)
+					continue
+				}
+				req.Header.Set("Content-Type", "application/json")
+
+				resp, err := client.Do(req)
+				if err != nil {
+					failCount.Add(1)
+					continue
+				}
+				// Must drain and close body so Go reuses the TCP connection
+				io.Copy(io.Discard, resp.Body)
+				resp.Body.Close()
+
+				if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+					curr := successCount.Add(1)
+					if curr%50000 == 0 {
+						fmt.Printf("Processed %d requests (elapsed: %v)\n", curr, time.Since(start).Round(time.Second))
+					}
+				} else {
+					failCount.Add(1)
+				}
+			}
+		}()
+	}
+
+	// Stream UUIDs line-by-line from stdin (no 1M-row RAM spike)
+	scanner := bufio.NewScanner(os.Stdin)
+	for scanner.Scan() {
+		id := scanner.Text()
+		if id != "" {
+			jobs <- id
+		}
+	}
+	close(jobs)
+	wg.Wait()
+
+	fmt.Printf("Done in %v! Success: %d | Failed: %d\n",
+		time.Since(start).Round(time.Second), successCount.Load(), failCount.Load())
+}
+// docker exec -i docker-postgres-1 psql -U karun -d X_DB -t -A -c "SELECT id FROM users;" | go run scripts/spam.go
+
+*/
